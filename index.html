@@ -1,1 +1,110 @@
-hello world!
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>FTCL OPTA Index · D3</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg">
+  <link rel="apple-touch-icon" href="assets/logo.jpg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app" id="app">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="assets/logo.jpg" alt="FTCL OPTA" class="brand-logo" width="46" height="46">
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">OPTA Index <span class="grad-text">· D3</span></div>
+          <div class="brand-sub">Третий дивизион FTCL</div>
+        </div>
+      </div>
+      <div class="season-chip" id="seasonChip">Сезон</div>
+    </header>
+
+    <div class="search-wrap" id="searchWrap">
+      <div class="search-box">
+        <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.2-3.2"></path>
+        </svg>
+        <input id="searchInput" type="text" inputmode="search" enterkeyhint="search"
+               placeholder="Поиск игрока, клуба..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="searchClear" class="search-clear" type="button" aria-label="Очистить" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="suggestions" id="suggestions" hidden></div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="Разделы">
+      <button class="tab is-active" type="button" data-tab="ALL">Общий</button>
+      <button class="tab" type="button" data-tab="FW">Нападающие</button>
+      <button class="tab" type="button" data-tab="MF">Полузащитники</button>
+      <button class="tab" type="button" data-tab="DF">Защитники</button>
+      <button class="tab" type="button" data-tab="GK">Вратари</button>
+      <button class="tab" type="button" data-tab="COACH">Тренеры</button>
+    </nav>
+
+    <main class="main">
+      <section class="podium" id="podium" hidden></section>
+
+      <section class="table-card" id="tableCard" hidden>
+        <div class="table-head">
+          <span class="th-rank">#</span>
+          <span class="th-player">Игрок</span>
+          <span class="th-index">Индекс</span>
+        </div>
+        <div class="rows" id="rows"></div>
+      </section>
+
+      <section class="state" id="stateLoading">
+        <div class="spinner"></div>
+        <div class="state-title">Загружаем индекс…</div>
+      </section>
+
+      <section class="state" id="stateEmpty" hidden>
+        <div class="state-ico">⚽</div>
+        <div class="state-title" id="stateTitle">Пока нет данных</div>
+        <div class="state-sub" id="stateSub">Как только появятся первые индексы, таблица заполнится.</div>
+      </section>
+
+      <section class="state" id="stateError" hidden>
+        <div class="state-ico">📡</div>
+        <div class="state-title">Не удалось загрузить данные</div>
+        <div class="state-sub" id="stateErrorText">Проверь соединение и попробуй снова.</div>
+        <button class="btn btn-grad" id="retryBtn" type="button">Повторить</button>
+      </section>
+
+      <div class="foot" id="foot" hidden></div>
+    </main>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
