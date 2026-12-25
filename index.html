@@ -3,9 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-  <meta name="theme-color" content="#0A0E13">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#F5F6F2">
+  <meta name="color-scheme" content="light dark">
   <title>FTCL OPTA Index · D3</title>
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        var t = localStorage.getItem('opta-theme');
+        d.dataset.theme = t === 'dark' ? 'dark' : 'light';
+      } catch (e) { d.dataset.theme = 'light'; }
+      try {
+        var n = navigator;
+        if ((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4)) {
+          d.classList.add('lite');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="apple-touch-icon" href="assets/logo.jpg">
   <link rel="preload" href="assets/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,6 +52,8 @@
     <symbol id="i-mid" viewBox="0 0 24 24"><path d="M2.5 12h4.2l2.3-6 4.6 12 2.3-6h5.6"/></symbol>
     <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
     <symbol id="i-whistle" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7Z"/></symbol>
   </svg>
 
   <div class="app" id="app">
@@ -50,7 +67,15 @@
           <div class="brand-sub"><b class="brand-div">D3</b><i class="brand-sep"></i>Третий дивизион FTCL</div>
         </div>
       </div>
-      <div class="season-chip" id="seasonChip">Сезон</div>
+      <div class="top-right">
+        <div class="season-chip" id="seasonChip">Сезон</div>
+        <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Включить тёмную тему">
+          <span class="theme-toggle-knob" aria-hidden="true">
+            <svg class="theme-ico theme-ico-sun"><use href="#i-sun"></use></svg>
+            <svg class="theme-ico theme-ico-moon"><use href="#i-moon"></use></svg>
+          </span>
+        </button>
+      </div>
     </header>
 
     <div class="search-wrap" id="searchWrap">
@@ -103,14 +128,14 @@
       <section class="state" id="stateEmpty" hidden>
         <div class="state-art" aria-hidden="true">
           <svg viewBox="0 0 200 140" fill="none">
-            <circle cx="100" cy="72" r="58" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 7"/>
-            <path d="M42 112h116" stroke="rgba(255,255,255,.16)" stroke-linecap="round"/>
-            <rect x="58" y="80" width="22" height="32" rx="8" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.16)"/>
-            <rect x="89" y="50" width="22" height="62" rx="8" fill="rgba(200,255,61,.10)" stroke="#C8FF3D" stroke-opacity=".85"/>
-            <rect x="120" y="68" width="22" height="44" rx="8" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.16)"/>
-            <circle cx="146" cy="42" r="3.5" fill="#C8FF3D" opacity=".85"/>
-            <circle cx="54" cy="54" r="2.5" fill="rgba(255,255,255,.35)"/>
-            <path d="M34 38h-8M30 34v8" stroke="rgba(255,255,255,.25)" stroke-linecap="round"/>
+            <circle cx="100" cy="72" r="58" stroke="var(--art-line)" stroke-dasharray="3 7"/>
+            <path d="M42 112h116" stroke="var(--art-line-strong)" stroke-linecap="round"/>
+            <rect x="58" y="80" width="22" height="32" rx="8" fill="var(--art-fill)" stroke="var(--art-line-strong)"/>
+            <rect x="89" y="50" width="22" height="62" rx="8" fill="var(--accent-soft)" stroke="var(--accent-text)" stroke-opacity=".85"/>
+            <rect x="120" y="68" width="22" height="44" rx="8" fill="var(--art-fill)" stroke="var(--art-line-strong)"/>
+            <circle cx="146" cy="42" r="3.5" fill="var(--accent-text)" opacity=".85"/>
+            <circle cx="54" cy="54" r="2.5" fill="var(--art-line-strong)"/>
+            <path d="M34 38h-8M30 34v8" stroke="var(--art-line-strong)" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="state-title" id="stateTitle">Пока нет данных</div>
@@ -120,9 +145,9 @@
       <section class="state" id="stateError" hidden>
         <div class="state-art state-art-error" aria-hidden="true">
           <svg viewBox="0 0 200 140" fill="none">
-            <circle cx="100" cy="72" r="58" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 7"/>
-            <circle cx="100" cy="70" r="34" fill="rgba(255,107,107,.06)" stroke="rgba(255,107,107,.35)"/>
-            <g stroke="#FF8080" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(76 47) scale(2)">
+            <circle cx="100" cy="72" r="58" stroke="var(--art-line)" stroke-dasharray="3 7"/>
+            <circle cx="100" cy="70" r="34" fill="var(--down-bg)" stroke="var(--down)" stroke-opacity=".4"/>
+            <g stroke="var(--down)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(76 47) scale(2)">
               <use href="#i-wifi-off" width="24" height="24"/>
             </g>
           </svg>
