@@ -9,11 +9,11 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   const POS = {
-    GK:    { label: 'Вратарь',       icon: 'glove',   color: '#C9A6FF', bg: 'rgba(160, 107, 255, .16)' },
-    DF:    { label: 'Защитник',      icon: 'shield',  color: '#6FB6FF', bg: 'rgba(90, 168, 255, .14)' },
-    MF:    { label: 'Полузащитник',  icon: 'mid',     color: '#FFC46B', bg: 'rgba(255, 180, 80, .14)' },
-    FW:    { label: 'Нападающий',    icon: 'zap',     color: '#FF8095', bg: 'rgba(255, 110, 130, .14)' },
-    COACH: { label: 'Тренер',        icon: 'whistle', color: '#7DE8B8', bg: 'rgba(70, 220, 160, .14)' }
+    GK:    { label: 'Вратарь',       icon: 'glove' },
+    DF:    { label: 'Защитник',      icon: 'shield' },
+    MF:    { label: 'Полузащитник',  icon: 'mid' },
+    FW:    { label: 'Нападающий',    icon: 'zap' },
+    COACH: { label: 'Тренер',        icon: 'whistle' }
   };
 
   const REASON_LABEL = {
@@ -51,6 +51,11 @@
 
   function posMeta(pos) { return POS[pos] || POS.MF; }
   function posIcon(pos) { return posMeta(pos).icon; }
+  function posClass(pos) { return POS[pos] ? pos : 'MF'; }
+
+  function isLite() {
+    return !!(document.documentElement && document.documentElement.classList.contains('lite'));
+  }
 
   function reducedMotion() {
     try {
@@ -58,10 +63,10 @@
     } catch (e) { return false; }
   }
 
-  function animateCount(node, target) {
+  function animateCount(node, target, allowed) {
     const end = Math.round(Number(target) || 0);
     node.textContent = String(end);
-    if (reducedMotion() || !window.requestAnimationFrame) return;
+    if (allowed === false || reducedMotion() || isLite() || !window.requestAnimationFrame) return;
     const dur = 650;
     const t0 = performance.now();
     function tick(t) {
@@ -80,11 +85,7 @@
   }
 
   function avatar(nick, position, cls) {
-    const meta = posMeta(position);
-    const node = el('div', 'ava' + (cls ? ' ' + cls : ''), initials(nick));
-    node.style.background = meta.bg;
-    node.style.color = meta.color;
-    return node;
+    return el('div', 'ava pos-' + posClass(position) + (cls ? ' ' + cls : ''), initials(nick));
   }
 
   function deltaPill(delta) {
@@ -185,10 +186,58 @@
     try {
       tg.ready();
       tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor('#0A0E13');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#080B10');
       if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     } catch (e) { /* noop */ }
+  }
+
+  // ---------------------------------------------------------------- theme
+
+  const THEME_KEY = 'opta-theme';
+  const THEME_CHROME = {
+    light: { header: '#F5F6F2', bg: '#F5F6F2' },
+    dark:  { header: '#0A0E13', bg: '#080B10' }
+  };
+
+  function storedTheme() {
+    try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }
+    catch (e) { return 'light'; }
+  }
+
+  function currentTheme() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme, persist) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    const root = document.documentElement;
+    root.dataset.theme = next;
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* noop */ }
+    }
+    const btn = $('themeToggle');
+    if (btn) {
+      btn.setAttribute('aria-checked', next === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', next === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_CHROME[next].header);
+    if (tg) {
+      try {
+        if (tg.setHeaderColor) tg.setHeaderColor(THEME_CHROME[next].header);
+        if (tg.setBackgroundColor) tg.setBackgroundColor(THEME_CHROME[next].bg);
+        if (tg.setBottomBarColor) tg.setBottomBarColor(THEME_CHROME[next].bg);
+      } catch (e) { /* noop */ }
+    }
+  }
+
+  function setupTheme() {
+    applyTheme(storedTheme(), false);
+    const btn = $('themeToggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      haptic('impact');
+      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+    });
   }
 
   function haptic(kind) {
@@ -438,8 +487,7 @@
 
       const sub = el('div', 'row-sub');
       const meta = posMeta(p.position);
-      const pi = ico(posIcon(p.position), 'pos-ico');
-      pi.style.color = meta.color;
+      const pi = ico(posIcon(p.position), 'pos-ico pos-' + posClass(p.position));
       sub.appendChild(pi);
       sub.appendChild(el('span', '', (p.club || 'без клуба') + ' · ' + (p.position_ru || meta.label)));
       text.appendChild(sub);
@@ -448,7 +496,7 @@
 
       const right = el('div', 'row-right');
       const idx = el('div', 'row-index');
-      animateCount(idx, p.index);
+      animateCount(idx, p.index, i < 8);
       right.appendChild(idx);
       right.appendChild(deltaPill(p.delta));
       row.appendChild(right);
@@ -542,8 +590,7 @@
     heroText.appendChild(el('div', 'sheet-nick', p.nick));
     const meta = posMeta(p.position);
     const sub = el('div', 'sheet-sub');
-    const pi = ico(posIcon(p.position), 'pos-ico');
-    pi.style.color = meta.color;
+    const pi = ico(posIcon(p.position), 'pos-ico pos-' + posClass(p.position));
     sub.appendChild(pi);
     sub.appendChild(el('span', '', ' ' + (p.club || 'без клуба') + ' · ' + (p.position_ru || meta.label)));
     heroText.appendChild(sub);
@@ -759,6 +806,7 @@
 
   function boot() {
     tgInit();
+    setupTheme();
     setupTabs();
     setupSheetDrag();
     setupEvents();
