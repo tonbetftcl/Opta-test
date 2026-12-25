@@ -3,58 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0A0E13">
+  <meta name="color-scheme" content="dark">
   <title>FTCL OPTA Index · D3</title>
-  <link rel="icon" type="image/jpeg" href="assets/logo.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="apple-touch-icon" href="assets/logo.jpg">
+  <link rel="preload" href="assets/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
+  <!-- atmosphere -->
   <div class="bg" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
+    <span class="bg-glow bg-glow-1"></span>
+    <span class="bg-glow bg-glow-2"></span>
+    <span class="bg-grid"></span>
   </div>
+
+  <!-- icon sprite (monochrome, currentColor) -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 5.5H5.5V7A3 3 0 0 0 8.5 10"/><path d="M16 5.5h2.5V7a3 3 0 0 1-3 3"/><path d="M12 13v3.5"/><path d="M10 16.5h4V20h-4z"/><path d="M8.5 20h7"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.2v4h4"/><path d="M12 8v4.3l2.7 1.6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><circle cx="12" cy="20" r="1"/></symbol>
+    <symbol id="i-glove" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/></symbol>
+    <symbol id="i-mid" viewBox="0 0 24 24"><path d="M2.5 12h4.2l2.3-6 4.6 12 2.3-6h5.6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+    <symbol id="i-whistle" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></symbol>
+  </svg>
 
   <div class="app" id="app">
     <header class="top">
       <div class="brand">
         <div class="brand-logo-wrap">
-          <img src="assets/logo.jpg" alt="FTCL OPTA" class="brand-logo" width="46" height="46">
+          <img src="assets/logo.svg" alt="FTCL OPTA" class="brand-logo" width="42" height="35">
         </div>
         <div class="brand-text">
-          <div class="brand-title">OPTA Index <span class="grad-text">· D3</span></div>
-          <div class="brand-sub">Третий дивизион FTCL</div>
+          <div class="brand-title">OPTA <span>Index</span></div>
+          <div class="brand-sub"><b class="brand-div">D3</b><i class="brand-sep"></i>Третий дивизион FTCL</div>
         </div>
       </div>
       <div class="season-chip" id="seasonChip">Сезон</div>
     </header>
 
     <div class="search-wrap" id="searchWrap">
-      <div class="search-box">
-        <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="m20 20-3.2-3.2"></path>
-        </svg>
+      <div class="search-box" id="searchBox">
+        <svg class="search-ico" aria-hidden="true"><use href="#i-search"></use></svg>
         <input id="searchInput" type="text" inputmode="search" enterkeyhint="search"
-               placeholder="Поиск игрока, клуба..." autocomplete="off" autocapitalize="off" spellcheck="false">
+               placeholder="Поиск игрока или клуба" autocomplete="off" autocapitalize="off" spellcheck="false">
         <button id="searchClear" class="search-clear" type="button" aria-label="Очистить" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18"></path>
-          </svg>
+          <svg aria-hidden="true"><use href="#i-x"></use></svg>
         </button>
       </div>
       <div class="suggestions" id="suggestions" hidden></div>
     </div>
 
     <nav class="tabs" id="tabs" aria-label="Разделы">
-      <button class="tab is-active" type="button" data-tab="ALL">Общий</button>
-      <button class="tab" type="button" data-tab="FW">Нападающие</button>
-      <button class="tab" type="button" data-tab="MF">Полузащитники</button>
-      <button class="tab" type="button" data-tab="DF">Защитники</button>
-      <button class="tab" type="button" data-tab="GK">Вратари</button>
-      <button class="tab" type="button" data-tab="COACH">Тренеры</button>
+      <div class="tabs-track" id="tabsTrack">
+        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+        <button class="tab is-active" type="button" data-tab="ALL">Общий</button>
+        <button class="tab" type="button" data-tab="FW">Нападающие</button>
+        <button class="tab" type="button" data-tab="MF">Полузащитники</button>
+        <button class="tab" type="button" data-tab="DF">Защитники</button>
+        <button class="tab" type="button" data-tab="GK">Вратари</button>
+        <button class="tab" type="button" data-tab="COACH">Тренеры</button>
+      </div>
     </nav>
 
     <main class="main">
@@ -69,22 +89,49 @@
         <div class="rows" id="rows"></div>
       </section>
 
-      <section class="state" id="stateLoading">
-        <div class="spinner"></div>
-        <div class="state-title">Загружаем индекс…</div>
+      <section class="state state-loading" id="stateLoading">
+        <div class="skeleton-list" aria-hidden="true">
+          <div class="sk-row"><span class="sk sk-rank"></span><span class="sk sk-ava"></span><span class="sk-lines"><span class="sk sk-line w1"></span><span class="sk sk-line w2"></span></span><span class="sk sk-idx"></span></div>
+          <div class="sk-row"><span class="sk sk-rank"></span><span class="sk sk-ava"></span><span class="sk-lines"><span class="sk sk-line w1"></span><span class="sk sk-line w2"></span></span><span class="sk sk-idx"></span></div>
+          <div class="sk-row"><span class="sk sk-rank"></span><span class="sk sk-ava"></span><span class="sk-lines"><span class="sk sk-line w1"></span><span class="sk sk-line w2"></span></span><span class="sk sk-idx"></span></div>
+          <div class="sk-row"><span class="sk sk-rank"></span><span class="sk sk-ava"></span><span class="sk-lines"><span class="sk sk-line w1"></span><span class="sk sk-line w2"></span></span><span class="sk sk-idx"></span></div>
+          <div class="sk-row"><span class="sk sk-rank"></span><span class="sk sk-ava"></span><span class="sk-lines"><span class="sk sk-line w1"></span><span class="sk sk-line w2"></span></span><span class="sk sk-idx"></span></div>
+        </div>
+        <div class="sr-only">Загружаем индекс…</div>
       </section>
 
       <section class="state" id="stateEmpty" hidden>
-        <div class="state-ico">⚽</div>
+        <div class="state-art" aria-hidden="true">
+          <svg viewBox="0 0 200 140" fill="none">
+            <circle cx="100" cy="72" r="58" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 7"/>
+            <path d="M42 112h116" stroke="rgba(255,255,255,.16)" stroke-linecap="round"/>
+            <rect x="58" y="80" width="22" height="32" rx="8" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.16)"/>
+            <rect x="89" y="50" width="22" height="62" rx="8" fill="rgba(200,255,61,.10)" stroke="#C8FF3D" stroke-opacity=".85"/>
+            <rect x="120" y="68" width="22" height="44" rx="8" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.16)"/>
+            <circle cx="146" cy="42" r="3.5" fill="#C8FF3D" opacity=".85"/>
+            <circle cx="54" cy="54" r="2.5" fill="rgba(255,255,255,.35)"/>
+            <path d="M34 38h-8M30 34v8" stroke="rgba(255,255,255,.25)" stroke-linecap="round"/>
+          </svg>
+        </div>
         <div class="state-title" id="stateTitle">Пока нет данных</div>
         <div class="state-sub" id="stateSub">Как только появятся первые индексы, таблица заполнится.</div>
       </section>
 
       <section class="state" id="stateError" hidden>
-        <div class="state-ico">📡</div>
-        <div class="state-title">Не удалось загрузить данные</div>
+        <div class="state-art state-art-error" aria-hidden="true">
+          <svg viewBox="0 0 200 140" fill="none">
+            <circle cx="100" cy="72" r="58" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 7"/>
+            <circle cx="100" cy="70" r="34" fill="rgba(255,107,107,.06)" stroke="rgba(255,107,107,.35)"/>
+            <g stroke="#FF8080" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(76 47) scale(2)">
+              <use href="#i-wifi-off" width="24" height="24"/>
+            </g>
+          </svg>
+        </div>
+        <div class="state-title">Нет связи с индексом</div>
         <div class="state-sub" id="stateErrorText">Проверь соединение и попробуй снова.</div>
-        <button class="btn btn-grad" id="retryBtn" type="button">Повторить</button>
+        <button class="btn btn-accent" id="retryBtn" type="button">
+          <svg aria-hidden="true"><use href="#i-refresh"></use></svg><span>Обновить</span>
+        </button>
       </section>
 
       <div class="foot" id="foot" hidden></div>
@@ -93,11 +140,11 @@
 
   <div class="sheet-backdrop" id="sheetBackdrop" hidden>
     <div class="sheet" id="sheet" role="dialog" aria-modal="true">
-      <div class="sheet-handle"></div>
+      <div class="sheet-grab" id="sheetGrab">
+        <div class="sheet-handle"></div>
+      </div>
       <button class="sheet-close" id="sheetClose" type="button" aria-label="Закрыть">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18"></path>
-        </svg>
+        <svg aria-hidden="true"><use href="#i-x"></use></svg>
       </button>
       <div id="sheetContent"></div>
     </div>
