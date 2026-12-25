@@ -1,17 +1,19 @@
 /* ============================================================
    FTCL OPTA Index · D3 — mini app logic (vanilla JS)
+   "DATA ARENA" redesign
    ============================================================ */
 (function () {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
 
   const POS = {
-    GK:    { label: 'Вратарь',       color: '#7c3aed', bg: '#f1e9ff' },
-    DF:    { label: 'Защитник',      color: '#0b74de', bg: '#e3f1fe' },
-    MF:    { label: 'Полузащитник',  color: '#b45309', bg: '#fdf0d5' },
-    FW:    { label: 'Нападающий',    color: '#d81b4a', bg: '#ffe4ea' },
-    COACH: { label: 'Тренер',        color: '#059669', bg: '#dff6ec' }
+    GK:    { label: 'Вратарь',       icon: 'glove',   color: '#C9A6FF', bg: 'rgba(160, 107, 255, .16)' },
+    DF:    { label: 'Защитник',      icon: 'shield',  color: '#6FB6FF', bg: 'rgba(90, 168, 255, .14)' },
+    MF:    { label: 'Полузащитник',  icon: 'mid',     color: '#FFC46B', bg: 'rgba(255, 180, 80, .14)' },
+    FW:    { label: 'Нападающий',    icon: 'zap',     color: '#FF8095', bg: 'rgba(255, 110, 130, .14)' },
+    COACH: { label: 'Тренер',        icon: 'whistle', color: '#7DE8B8', bg: 'rgba(70, 220, 160, .14)' }
   };
 
   const REASON_LABEL = {
@@ -37,7 +39,40 @@
     return node;
   }
 
+  function ico(name, cls) {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'ico' + (cls ? ' ' + cls : ''));
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
   function posMeta(pos) { return POS[pos] || POS.MF; }
+  function posIcon(pos) { return posMeta(pos).icon; }
+
+  function reducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) { return false; }
+  }
+
+  function animateCount(node, target) {
+    const end = Math.round(Number(target) || 0);
+    node.textContent = String(end);
+    if (reducedMotion() || !window.requestAnimationFrame) return;
+    const dur = 650;
+    const t0 = performance.now();
+    function tick(t) {
+      const k = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 4);
+      node.textContent = String(Math.round(end * e));
+      if (k < 1) window.requestAnimationFrame(tick);
+      else node.textContent = String(end);
+    }
+    window.requestAnimationFrame(tick);
+  }
 
   function initials(nick) {
     const s = String(nick || '').replace(/[^\p{L}\p{N}]/gu, '');
@@ -53,12 +88,11 @@
   }
 
   function deltaPill(delta) {
-    const d = Number(delta) || 0;
+    const d = Math.round(Number(delta) || 0);
     const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'flat');
     const pill = el('span', 'delta ' + cls);
-    if (d > 0) pill.textContent = '▲ +' + d;
-    else if (d < 0) pill.textContent = '▼ ' + d;
-    else pill.textContent = '• 0';
+    pill.appendChild(ico(d > 0 ? 'arrow-up' : (d < 0 ? 'arrow-down' : 'minus')));
+    pill.appendChild(el('span', 'delta-num', d > 0 ? '+' + d : String(d)));
     return pill;
   }
 
@@ -151,8 +185,9 @@
     try {
       tg.ready();
       tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor('#ffffff');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#ffffff');
+      if (tg.setHeaderColor) tg.setHeaderColor('#0A0E13');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#080B10');
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     } catch (e) { /* noop */ }
   }
 
@@ -164,12 +199,78 @@
     } catch (e) { /* noop */ }
   }
 
-  let tgBackBound = false;
+  // ---------------------------------------------------------------- demo data
 
-  function bindTgBack() {
-    if (!tg || !tg.BackButton || tgBackBound) return;
-    tgBackBound = true;
-    tg.BackButton.onClick(function () { closeSheet(); });
+  function isDemo() {
+    try { return /[?&]demo=1\b/.test(window.location.search); } catch (e) { return false; }
+  }
+
+  function demoData() {
+    const clubs = ['Рапид','Берн','Родина','Найтсбридж','Аккьюрейри','Байе','Мойзельвиц','Скаузеры','Пасифик','Эшборн','Санта-Мария','Сансет','Оренбург','Стъярна','Одрен','Вендиго'];
+    const rows = [
+      ['Нгумоа', 0, 'FW', 1124, 12, 13],
+      ['Верес', 1, 'MF', 1096, 7, 12],
+      ['Амаду', 2, 'DF', 1085, 5, 13],
+      ['Орлов', 3, 'FW', 1078, -8, 11],
+      ['Ковач', 4, 'GK', 1052, 9, 13],
+      ['Ким', 5, 'MF', 1042, 3, 12],
+      ['Грачёв', 6, 'DF', 1034, 0, 10],
+      ['Кузнецов', 7, 'FW', 1021, 6, 11],
+      ['Иванов', 8, 'COACH', 1012, 4, 12],
+      ['Дьяков', 9, 'MF', 1003, -5, 10],
+      ['Рихтер', 10, 'DF', 997, 2, 9],
+      ['Соколов', 11, 'FW', 964, -11, 9],
+      ['Кастро', 12, 'MF', 958, 5, 8],
+      ['Мороз', 13, 'DF', 949, 0, 8],
+      ['Стенли', 14, 'GK', 940, -4, 7],
+      ['Лебедев', 15, 'MF', 921, 3, 7],
+      ['Торрес', 0, 'DF', 902, -6, 6]
+    ];
+    const players = rows.map((r, i) => ({
+      id: i + 1,
+      nick: r[0],
+      club: clubs[r[1]],
+      position: r[2],
+      is_coach: r[2] === 'COACH',
+      index: r[3],
+      delta: r[4],
+      matches: r[5]
+    }));
+    const history = {};
+    const now = Date.now();
+    players.forEach((p, i) => {
+      if (i > 8) return;
+      const items = [];
+      let cur = p.index;
+      let t = now - 2 * 24 * 3600 * 1000;
+      for (let k = 0; k < 3; k++) {
+        const step = k === 0 ? p.delta : (k === 1 ? 5 : -3);
+        const prev = cur - step;
+        items.push({
+          at: new Date(t).toISOString(),
+          old: prev,
+          new: cur,
+          delta: cur - prev,
+          reason: k === 2 ? 'manual' : 'match'
+        });
+        cur = prev;
+        t -= (k === 0 ? 3 : 5) * 24 * 3600 * 1000;
+      }
+      history[String(p.id)] = items;
+    });
+    return {
+      meta: {
+        version: 1,
+        title: 'FTCL OPTA Index · D3',
+        division: 'D3',
+        season: 'Сезон 1',
+        channel: 'ftclopta',
+        updated_at: new Date(now).toISOString()
+      },
+      clubs: clubs.map((name, i) => ({ id: i + 1, name: name, short: name.slice(0, 3).toUpperCase() })),
+      players: players,
+      history: history
+    };
   }
 
   // ---------------------------------------------------------------- data
@@ -177,6 +278,12 @@
   async function loadData() {
     showOnly('stateLoading');
     try {
+      if (isDemo()) {
+        state.data = demoData();
+        renderMeta();
+        render();
+        return;
+      }
       const res = await fetch('data/index.json?v=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const json = await res.json();
@@ -296,12 +403,15 @@
       const rank = ranks[i];
       const card = el('button', 'pod pod-' + rank);
       card.type = 'button';
-      card.style.animationDelay = (i * 40) + 'ms';
+      card.style.animationDelay = (i * 60) + 'ms';
+      if (rank === 1) card.appendChild(ico('trophy', 'pod-trophy'));
       card.appendChild(el('span', 'pod-rank', '#' + rank));
       card.appendChild(avatar(p.nick, p.position, 'pod-ava'));
       card.appendChild(el('div', 'pod-nick', p.nick));
       card.appendChild(el('div', 'pod-club', p.club || '—'));
-      card.appendChild(el('div', 'pod-index', p.index));
+      const idx = el('div', 'pod-index');
+      animateCount(idx, p.index);
+      card.appendChild(idx);
       const d = el('div', 'pod-delta');
       d.appendChild(deltaPill(p.delta));
       card.appendChild(d);
@@ -316,7 +426,7 @@
     list.forEach((p, i) => {
       const row = el('button', 'row');
       row.type = 'button';
-      row.style.animationDelay = Math.min(i, 12) * 16 + 'ms';
+      row.style.animationDelay = Math.min(i, 12) * 18 + 'ms';
       if (i >= 12) row.style.animation = 'none';
 
       row.appendChild(el('div', 'row-rank', i + 1));
@@ -328,16 +438,18 @@
 
       const sub = el('div', 'row-sub');
       const meta = posMeta(p.position);
-      const dot = el('span', 'pos-dot');
-      dot.style.background = meta.color;
-      sub.appendChild(dot);
+      const pi = ico(posIcon(p.position), 'pos-ico');
+      pi.style.color = meta.color;
+      sub.appendChild(pi);
       sub.appendChild(el('span', '', (p.club || 'без клуба') + ' · ' + (p.position_ru || meta.label)));
       text.appendChild(sub);
       main.appendChild(text);
       row.appendChild(main);
 
       const right = el('div', 'row-right');
-      right.appendChild(el('div', 'row-index', p.index));
+      const idx = el('div', 'row-index');
+      animateCount(idx, p.index);
+      right.appendChild(idx);
       right.appendChild(deltaPill(p.delta));
       row.appendChild(right);
 
@@ -420,13 +532,21 @@
   function openSheet(p) {
     const content = $('sheetContent');
     content.replaceChildren();
+    const sheet = $('sheet');
+    sheet.style.transform = '';
+    $('sheetBackdrop').style.opacity = '';
 
     const hero = el('div', 'sheet-hero');
     hero.appendChild(avatar(p.nick, p.position, 'sheet-ava'));
     const heroText = el('div');
     heroText.appendChild(el('div', 'sheet-nick', p.nick));
     const meta = posMeta(p.position);
-    heroText.appendChild(el('div', 'sheet-sub', (p.club || 'без клуба') + ' · ' + (p.position_ru || meta.label)));
+    const sub = el('div', 'sheet-sub');
+    const pi = ico(posIcon(p.position), 'pos-ico');
+    pi.style.color = meta.color;
+    sub.appendChild(pi);
+    sub.appendChild(el('span', '', ' ' + (p.club || 'без клуба') + ' · ' + (p.position_ru || meta.label)));
+    heroText.appendChild(sub);
     hero.appendChild(heroText);
     content.appendChild(hero);
 
@@ -434,7 +554,9 @@
 
     const sIndex = el('div', 'stat');
     sIndex.appendChild(el('div', 'stat-label', 'Индекс'));
-    sIndex.appendChild(el('div', 'stat-value grad-text', p.index));
+    const idxVal = el('div', 'stat-value accent');
+    animateCount(idxVal, p.index);
+    sIndex.appendChild(idxVal);
     stats.appendChild(sIndex);
 
     const sDelta = el('div', 'stat');
@@ -453,7 +575,10 @@
 
     const history = (state.data.history && state.data.history[String(p.id)]) || [];
     const section = el('div', 'sheet-section');
-    section.appendChild(el('div', 'sheet-section-title', 'Последние изменения'));
+    const secTitle = el('div', 'sheet-section-title');
+    secTitle.appendChild(ico('history'));
+    secTitle.appendChild(el('span', '', 'Последние изменения'));
+    section.appendChild(secTitle);
     if (!history.length) {
       section.appendChild(el('div', 'sheet-empty', 'Изменений пока нет.'));
     } else {
@@ -483,6 +608,8 @@
   function closeSheet() {
     if (!sheetOpen) return;
     $('sheetBackdrop').hidden = true;
+    $('sheetBackdrop').style.opacity = '';
+    $('sheet').style.transform = '';
     document.body.style.overflow = '';
     sheetOpen = false;
     if (tg && tg.BackButton) {
@@ -490,22 +617,97 @@
     }
   }
 
+  let tgBackBound = false;
+
+  function bindTgBack() {
+    if (!tg || !tg.BackButton || tgBackBound) return;
+    tgBackBound = true;
+    tg.BackButton.onClick(function () { closeSheet(); });
+  }
+
+  // ---------------------------------------------------------------- sheet drag
+
+  function setupSheetDrag() {
+    const grab = $('sheetGrab');
+    const sheet = $('sheet');
+    const backdrop = $('sheetBackdrop');
+    if (!grab || !sheet) return;
+    let dragging = false;
+    let startY = 0, lastY = 0, lastT = 0, dy = 0, vel = 0;
+
+    grab.addEventListener('pointerdown', (e) => {
+      if (!sheetOpen) return;
+      dragging = true;
+      startY = lastY = e.clientY;
+      lastT = performance.now();
+      dy = 0; vel = 0;
+      sheet.classList.add('is-dragging');
+      try { grab.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+    });
+
+    grab.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - lastT);
+      vel = (e.clientY - lastY) / dt;
+      lastY = e.clientY;
+      lastT = now;
+      dy = Math.max(0, e.clientY - startY);
+      sheet.style.transform = 'translateY(' + dy + 'px)';
+      backdrop.style.opacity = String(Math.max(.25, 1 - dy / 420));
+    });
+
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      sheet.classList.remove('is-dragging');
+      const shouldClose = dy > 96 || (vel > 0.55 && dy > 24);
+      sheet.style.transform = '';
+      backdrop.style.opacity = '';
+      if (shouldClose) closeSheet();
+    }
+    grab.addEventListener('pointerup', end);
+    grab.addEventListener('pointercancel', end);
+  }
+
   // ---------------------------------------------------------------- tabs
+
+  function moveIndicator() {
+    const track = $('tabsTrack');
+    const ind = $('tabIndicator');
+    const active = document.querySelector('.tab.is-active');
+    if (!track || !ind || !active) return;
+    const w = active.offsetWidth;
+    if (!w) return;
+    track.classList.add('tabs-ready');
+    ind.style.width = w + 'px';
+    ind.style.transform = 'translateX(' + (active.offsetLeft - 4) + 'px)';
+  }
 
   function setTab(tab, rerender) {
     state.tab = tab;
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.tab === tab);
     });
+    moveIndicator();
     if (rerender !== false && state.data) render();
   }
 
   function setupTabs() {
+    const nav = $('tabs');
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         haptic('select');
         setTab(btn.dataset.tab, true);
+        if (nav && nav.clientWidth && nav.scrollWidth > nav.clientWidth) {
+          const target = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
+          try { nav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' }); } catch (e) { /* noop */ }
+        }
       });
+    });
+    window.addEventListener('resize', () => {
+      if (window.requestAnimationFrame) window.requestAnimationFrame(moveIndicator);
+      else moveIndicator();
     });
   }
 
@@ -538,7 +740,7 @@
 
     document.addEventListener('click', (e) => {
       const wrap = $('searchWrap');
-      if (!wrap.contains(e.target)) hideSuggestions();
+      if (wrap && !wrap.contains(e.target)) hideSuggestions();
     });
 
     $('retryBtn').addEventListener('click', loadData);
@@ -558,8 +760,14 @@
   function boot() {
     tgInit();
     setupTabs();
+    setupSheetDrag();
     setupEvents();
     loadData();
+    moveIndicator();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => moveIndicator()).catch(() => {});
+    }
+    setTimeout(moveIndicator, 80);
   }
 
   if (document.readyState === 'loading') {
