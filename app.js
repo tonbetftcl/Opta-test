@@ -422,7 +422,7 @@
     }
     setInterval(() => {
       if (document.visibilityState !== 'hidden') refresh();
-    }, 60000);
+    }, 20000);
   }
 
   function prepareData() {
