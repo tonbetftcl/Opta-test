@@ -29,8 +29,11 @@
     tab: 'ALL',
     query: '',
     lastRenderMs: 0,
-    byId: {}
+    byId: {},
+    lastFetchAt: 0,
+    fetchPromise: null
   };
+  const REFRESH_MIN_MS = 15000;
 
   // ---------------------------------------------------------------- utils
 
@@ -330,33 +333,72 @@
 
   // ---------------------------------------------------------------- data
 
-  async function loadData() {
-    showOnly('stateLoading');
-    try {
-      if (isDemo()) {
-        state.data = demoData();
-        prepareData();
-        renderMeta();
-        render();
-        return;
-      }
-      const res = await fetch('data/index.json?v=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      state.data = {
-        meta: json.meta || {},
-        clubs: json.clubs || [],
-        players: Array.isArray(json.players) ? json.players : [],
-        history: json.history || {}
-      };
-      prepareData();
-      renderMeta();
-      render();
-    } catch (err) {
-      console.error(err);
-      $('stateErrorText').textContent = 'Проверь соединение и попробуй снова. (' + (err && err.message ? err.message : 'ошибка') + ')';
-      showOnly('stateError');
+  function applyData(json) {
+    state.data = {
+      meta: json.meta || {},
+      clubs: json.clubs || [],
+      players: Array.isArray(json.players) ? json.players : [],
+      history: json.history || {}
+    };
+    prepareData();
+    renderMeta();
+    render();
+  }
+
+  async function loadData(opts) {
+    const silent = !!(opts && opts.silent && state.data);
+    const force = !!(opts && opts.force);
+    if (!silent) showOnly('stateLoading');
+    if (isDemo()) {
+      if (!state.data) applyData(demoData());
+      return;
     }
+    if (silent && !force && Date.now() - state.lastFetchAt < REFRESH_MIN_MS) return;
+    if (state.fetchPromise) return state.fetchPromise;
+    state.fetchPromise = (async () => {
+      try {
+        const res = await fetch('data/index.json?v=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        state.lastFetchAt = Date.now();
+        const oldVer = state.data && state.data.meta ? state.data.meta.version : undefined;
+        const newVer = json.meta ? json.meta.version : undefined;
+        if (silent && state.data && oldVer !== undefined && oldVer === newVer) {
+          state.data.meta = json.meta || state.data.meta;
+          renderMeta();
+          return;
+        }
+        applyData(json);
+      } catch (err) {
+        state.lastFetchAt = Date.now();
+        console.error(err);
+        if (silent && state.data) return;
+        $('stateErrorText').textContent = 'Проверь соединение и попробуй снова. (' + (err && err.message ? err.message : 'ошибка') + ')';
+        showOnly('stateError');
+      } finally {
+        state.fetchPromise = null;
+      }
+    })();
+    return state.fetchPromise;
+  }
+
+  function refreshData(force) {
+    return loadData({ silent: true, force: !!force });
+  }
+
+  function setupAutoRefresh() {
+    const refresh = () => refreshData(false);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refresh();
+    });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) refreshData(true); });
+    window.addEventListener('focus', refresh);
+    if (tg) {
+      try { if (tg.onEvent) tg.onEvent('activated', refresh); } catch (e) { /* noop */ }
+    }
+    setInterval(() => {
+      if (document.visibilityState !== 'hidden') refresh();
+    }, 60000);
   }
 
   function prepareData() {
@@ -831,6 +873,15 @@
     });
 
     $('retryBtn').addEventListener('click', loadData);
+    const refreshBtn = $('refreshBtn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        refreshBtn.classList.add('is-spinning');
+        Promise.resolve(refreshData(true)).finally(() => {
+          setTimeout(() => refreshBtn.classList.remove('is-spinning'), 350);
+        });
+      });
+    }
 
     $('sheetClose').addEventListener('click', closeSheet);
     $('sheetBackdrop').addEventListener('click', (e) => {
@@ -909,6 +960,7 @@
     setupTabs();
     setupSheetDrag();
     setupEvents();
+    setupAutoRefresh();
     loadData();
     moveIndicator();
     if (document.fonts && document.fonts.ready) {
