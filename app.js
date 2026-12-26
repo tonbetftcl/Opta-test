@@ -27,7 +27,9 @@
   const state = {
     data: null,
     tab: 'ALL',
-    query: ''
+    query: '',
+    lastRenderMs: 0,
+    byId: {}
   };
 
   // ---------------------------------------------------------------- utils
@@ -55,6 +57,10 @@
 
   function isLite() {
     return !!(document.documentElement && document.documentElement.classList.contains('lite'));
+  }
+
+  function setLite(on) {
+    document.documentElement.classList.toggle('lite', !!on);
   }
 
   function reducedMotion() {
@@ -329,6 +335,7 @@
     try {
       if (isDemo()) {
         state.data = demoData();
+        prepareData();
         renderMeta();
         render();
         return;
@@ -342,6 +349,7 @@
         players: Array.isArray(json.players) ? json.players : [],
         history: json.history || {}
       };
+      prepareData();
       renderMeta();
       render();
     } catch (err) {
@@ -349,6 +357,17 @@
       $('stateErrorText').textContent = 'Проверь соединение и попробуй снова. (' + (err && err.message ? err.message : 'ошибка') + ')';
       showOnly('stateError');
     }
+  }
+
+  function prepareData() {
+    const players = (state.data && state.data.players) || [];
+    const byId = {};
+    for (const p of players) {
+      p._nn = norm(p.nick);
+      p._nc = norm(p.club || '');
+      byId[String(p.id)] = p;
+    }
+    state.byId = byId;
   }
 
   function showOnly(which) {
@@ -394,8 +413,8 @@
       const qn = norm(q);
       if (qn) {
         list = list.filter((p) => {
-          const nn = norm(p.nick);
-          const nc = norm(p.club);
+          const nn = p._nn !== undefined ? p._nn : norm(p.nick);
+          const nc = p._nc !== undefined ? p._nc : norm(p.club || '');
           if (nn.includes(qn) || nc.includes(qn)) return true;
           if (qn.length >= 2 && simNorm(qn, nn) >= 0.72) return true;
           return false;
@@ -420,6 +439,7 @@
 
   function render() {
     if (!state.data) return;
+    const t0 = (performance && performance.now) ? performance.now() : 0;
     const players = state.data.players;
     if (!players.length) {
       setEmptyState('Пока нет данных', 'Как только появятся первые индексы, таблица заполнится.');
@@ -440,12 +460,14 @@
 
     renderPodium(list);
     renderRows(list);
+    if (t0) state.lastRenderMs = Math.round((performance.now() - t0) * 10) / 10;
   }
 
   function renderPodium(list) {
     const box = $('podium');
     box.replaceChildren();
     if (list.length < 2 || state.query.trim()) return;
+    const frag = document.createDocumentFragment();
     const order = list.length >= 3 ? [list[1], list[0], list[2]] : [list[1], list[0]];
     const ranks = list.length >= 3 ? [2, 1, 3] : [2, 1];
     order.forEach((p, i) => {
@@ -465,18 +487,21 @@
       d.appendChild(deltaPill(p.delta));
       card.appendChild(d);
       card.addEventListener('click', () => { haptic('select'); openSheet(p); });
-      box.appendChild(card);
+      frag.appendChild(card);
     });
+    box.appendChild(frag);
   }
 
   function renderRows(list) {
     const box = $('rows');
     box.replaceChildren();
+    const frag = document.createDocumentFragment();
+    const lite = isLite();
     list.forEach((p, i) => {
       const row = el('button', 'row');
       row.type = 'button';
-      row.style.animationDelay = Math.min(i, 12) * 18 + 'ms';
-      if (i >= 12) row.style.animation = 'none';
+      if (!lite && i < 12) row.style.animationDelay = (i * 18) + 'ms';
+      else row.style.animation = 'none';
 
       row.appendChild(el('div', 'row-rank', i + 1));
 
@@ -495,15 +520,15 @@
       row.appendChild(main);
 
       const right = el('div', 'row-right');
-      const idx = el('div', 'row-index');
-      animateCount(idx, p.index, i < 8);
+      const idx = el('div', 'row-index', String(Math.round(Number(p.index) || 0)));
       right.appendChild(idx);
       right.appendChild(deltaPill(p.delta));
       row.appendChild(right);
 
       row.addEventListener('click', () => { haptic('select'); openSheet(p); });
-      box.appendChild(row);
+      frag.appendChild(row);
     });
+    box.appendChild(frag);
   }
 
   // ---------------------------------------------------------------- suggestions
@@ -513,8 +538,8 @@
     if (!qn || !state.data) return [];
     const scored = [];
     for (const p of state.data.players) {
-      const nn = norm(p.nick);
-      const nc = norm(p.club);
+      const nn = p._nn !== undefined ? p._nn : norm(p.nick);
+      const nc = p._nc !== undefined ? p._nc : norm(p.club || '');
       let s = 0;
       if (nn === qn) s = 1;
       else if (nn.startsWith(qn)) s = 0.95;
@@ -542,6 +567,7 @@
       box.hidden = false;
       return;
     }
+    const frag = document.createDocumentFragment();
     items.forEach((p) => {
       const btn = el('button', 'suggest-item');
       btn.type = 'button';
@@ -553,8 +579,9 @@
       btn.appendChild(main);
       btn.appendChild(el('div', 'suggest-index', p.index));
       btn.addEventListener('click', () => { haptic('select'); selectPlayer(p); });
-      box.appendChild(btn);
+      frag.appendChild(btn);
     });
+    box.appendChild(frag);
     box.hidden = false;
   }
 
@@ -680,7 +707,7 @@
     const backdrop = $('sheetBackdrop');
     if (!grab || !sheet) return;
     let dragging = false;
-    let startY = 0, lastY = 0, lastT = 0, dy = 0, vel = 0;
+    let startY = 0, lastY = 0, lastT = 0, dy = 0, vel = 0, dragRaf = 0;
 
     grab.addEventListener('pointerdown', (e) => {
       if (!sheetOpen) return;
@@ -700,8 +727,16 @@
       lastY = e.clientY;
       lastT = now;
       dy = Math.max(0, e.clientY - startY);
-      sheet.style.transform = 'translateY(' + dy + 'px)';
-      backdrop.style.opacity = String(Math.max(.25, 1 - dy / 420));
+      if (dragRaf) return;
+      dragRaf = window.requestAnimationFrame ? window.requestAnimationFrame(() => {
+        dragRaf = 0;
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+        backdrop.style.opacity = String(Math.max(.25, 1 - dy / 420));
+      }) : 0;
+      if (!dragRaf) {
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+        backdrop.style.opacity = String(Math.max(.25, 1 - dy / 420));
+      }
     });
 
     function end() {
@@ -764,12 +799,17 @@
     const input = $('searchInput');
     const clear = $('searchClear');
 
+    let searchTimer = null;
     input.addEventListener('input', () => {
       const value = input.value;
       state.query = value.trim();
       clear.hidden = !value;
-      if (state.data) render();
-      renderSuggestions(value);
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchTimer = null;
+        if (state.data) render();
+        renderSuggestions(value);
+      }, 30);
     });
 
     input.addEventListener('focus', () => {
@@ -802,11 +842,70 @@
     });
   }
 
+  // ---------------------------------------------------------------- perf
+
+  function probePerformance() {
+    const root = document.documentElement;
+    if (root.dataset.fx === '1' || isLite() || reducedMotion() || !window.requestAnimationFrame) return;
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.deviceMemory && navigator.deviceMemory <= 4) {
+      setLite(true);
+      return;
+    }
+    const samples = [];
+    let last = performance.now();
+    function step(now) {
+      samples.push(now - last);
+      last = now;
+      if (samples.length < 45) {
+        window.requestAnimationFrame(step);
+        return;
+      }
+      const sorted = samples.slice(8).sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)] || 0;
+      const p90 = sorted[Math.floor(sorted.length * 0.9)] || 0;
+      if (median > 30 || p90 > 55) setLite(true);
+      if (hud) hud.refresh();
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  let hud = null;
+
+  function setupPerfHud() {
+    if (!/[?&]perf=1\b/.test(window.location.search)) return;
+    const box = el('div', 'perf-hud');
+    document.body.appendChild(box);
+    let frames = 0, last = performance.now(), worst = 0, fps = 0, stamp = last;
+    function tick(now) {
+      const dt = now - last;
+      last = now;
+      frames++;
+      if (dt > worst) worst = dt;
+      if (now - stamp >= 500) {
+        fps = Math.round(frames * 1000 / (now - stamp));
+        frames = 0; stamp = now;
+        render();
+      }
+      window.requestAnimationFrame(tick);
+    }
+    function render() {
+      const n = navigator;
+      box.textContent = 'fps ' + fps + ' · worst ' + Math.round(worst) + 'ms · render ' + state.lastRenderMs + 'ms' +
+        ' · ' + (isLite() ? 'lite' : 'full') +
+        ' · mem ' + (n.deviceMemory || '?') + ' · cpu ' + (n.hardwareConcurrency || '?');
+      worst = 0;
+    }
+    hud = { refresh: render };
+    render();
+    window.requestAnimationFrame(tick);
+  }
+
   // ---------------------------------------------------------------- boot
 
   function boot() {
     tgInit();
     setupTheme();
+    setupPerfHud();
     setupTabs();
     setupSheetDrag();
     setupEvents();
@@ -816,6 +915,7 @@
       document.fonts.ready.then(() => moveIndicator()).catch(() => {});
     }
     setTimeout(moveIndicator, 80);
+    setTimeout(probePerformance, 350);
   }
 
   if (document.readyState === 'loading') {
