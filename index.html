@@ -9,15 +9,19 @@
   <script>
     (function () {
       var d = document.documentElement;
+      var q = window.location.search || '';
       try {
         var t = localStorage.getItem('opta-theme');
         d.dataset.theme = t === 'dark' ? 'dark' : 'light';
       } catch (e) { d.dataset.theme = 'light'; }
+      if (/[?&]fx=1\b/.test(q)) { d.dataset.fx = '1'; return; }
+      if (/[?&]lite=1\b/.test(q)) { d.classList.add('lite'); return; }
       try {
         var n = navigator;
-        if ((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4)) {
-          d.classList.add('lite');
-        }
+        var lowMem = n.deviceMemory && n.deviceMemory <= 2;
+        var lowCpu = n.hardwareConcurrency && n.hardwareConcurrency <= 2;
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (lowMem || lowCpu || calm) d.classList.add('lite');
       } catch (e) {}
     })();
   </script>
