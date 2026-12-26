@@ -93,8 +93,32 @@
     return (s.slice(0, 2) || '?').toUpperCase();
   }
 
-  function avatar(nick, position, cls) {
-    return el('div', 'ava pos-' + posClass(position) + (cls ? ' ' + cls : ''), initials(nick));
+  function avatar(player, position, cls) {
+    const p = (player && typeof player === 'object') ? player : null;
+    const nick = p ? p.nick : player;
+    const pos = p ? p.position : position;
+    const extra = p ? cls : position;
+    const node = el('div', 'ava pos-' + posClass(pos) + (extra ? ' ' + extra : ''));
+    const photo = p && p.photo ? String(p.photo) : '';
+    if (photo) {
+      node.classList.add('has-photo');
+      const img = document.createElement('img');
+      img.className = 'ava-img';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.draggable = false;
+      img.src = photo + (p.photo_ver ? '?v=' + encodeURIComponent(p.photo_ver) : '');
+      img.addEventListener('error', () => {
+        img.remove();
+        node.classList.remove('has-photo');
+        node.textContent = initials(nick);
+      }, { once: true });
+      node.appendChild(img);
+    } else {
+      node.textContent = initials(nick);
+    }
+    return node;
   }
 
   function deltaPill(delta) {
@@ -519,7 +543,7 @@
       card.style.animationDelay = (i * 60) + 'ms';
       if (rank === 1) card.appendChild(ico('trophy', 'pod-trophy'));
       card.appendChild(el('span', 'pod-rank', '#' + rank));
-      card.appendChild(avatar(p.nick, p.position, 'pod-ava'));
+      card.appendChild(avatar(p, p.position, 'pod-ava'));
       card.appendChild(el('div', 'pod-nick', p.nick));
       card.appendChild(el('div', 'pod-club', p.club || '—'));
       const idx = el('div', 'pod-index');
@@ -548,7 +572,7 @@
       row.appendChild(el('div', 'row-rank', i + 1));
 
       const main = el('div', 'row-main');
-      main.appendChild(avatar(p.nick, p.position));
+      main.appendChild(avatar(p));
       const text = el('div', 'row-text');
       text.appendChild(el('div', 'row-nick', p.nick));
 
@@ -613,7 +637,7 @@
     items.forEach((p) => {
       const btn = el('button', 'suggest-item');
       btn.type = 'button';
-      btn.appendChild(avatar(p.nick, p.position));
+      btn.appendChild(avatar(p));
       const main = el('div', 'suggest-main');
       main.appendChild(el('div', 'suggest-nick', p.nick));
       const meta = posMeta(p.position);
@@ -654,7 +678,7 @@
     $('sheetBackdrop').style.opacity = '';
 
     const hero = el('div', 'sheet-hero');
-    hero.appendChild(avatar(p.nick, p.position, 'sheet-ava'));
+    hero.appendChild(avatar(p, p.position, 'sheet-ava'));
     const heroText = el('div');
     heroText.appendChild(el('div', 'sheet-nick', p.nick));
     const meta = posMeta(p.position);
