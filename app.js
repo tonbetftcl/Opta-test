@@ -261,6 +261,7 @@
         if (tg.setBottomBarColor) tg.setBottomBarColor(THEME_CHROME[next].bg);
       } catch (e) { /* noop */ }
     }
+    syncSnowPalette();
   }
 
   function setupTheme() {
@@ -278,6 +279,167 @@
     try {
       if (kind === 'select' && tg.HapticFeedback.selectionChanged) tg.HapticFeedback.selectionChanged();
       else if (kind === 'impact' && tg.HapticFeedback.impactOccurred) tg.HapticFeedback.impactOccurred('light');
+    } catch (e) { /* noop */ }
+  }
+
+  // ---------------------------------------------------------------- snow
+
+  const SNOW_COLORS = {
+    light: '108, 142, 184',
+    dark: '250, 252, 255'
+  };
+
+  const SNOW = {
+    back: null,
+    front: null,
+    ctxBack: null,
+    ctxFront: null,
+    w: 0,
+    h: 0,
+    dpr: 1,
+    parts: [],
+    on: false,
+    raf: 0,
+    last: 0,
+    rgb: SNOW_COLORS.light
+  };
+
+  function snowBlocked() {
+    return document.documentElement.dataset.fx === '1' || reducedMotion() || !window.requestAnimationFrame;
+  }
+
+  function syncSnowPalette() {
+    SNOW.rgb = SNOW_COLORS[currentTheme()] || SNOW_COLORS.light;
+    for (let i = 0; i < SNOW.parts.length; i++) {
+      const p = SNOW.parts[i];
+      p.fill = 'rgba(' + SNOW.rgb + ',' + p.alpha + ')';
+    }
+  }
+
+  function createSnowParticles() {
+    const total = Math.max(28, Math.min(78, Math.round((SNOW.w * SNOW.h) / 6800)));
+    const parts = [];
+    for (let i = 0; i < total; i++) {
+      const front = (i % 5 === 0);
+      const r = front ? 1.5 + Math.random() * 1.5 : 0.8 + Math.random() * 1.5;
+      parts.push({
+        x: Math.random() * SNOW.w,
+        y: Math.random() * SNOW.h,
+        r: r,
+        front: front,
+        alpha: front ? 0.52 + Math.random() * 0.30 : 0.28 + Math.random() * 0.32,
+        speed: front ? 26 + Math.random() * 34 : 12 + Math.random() * 22,
+        sway: (front ? 7 : 4) + Math.random() * 10,
+        phase: Math.random() * Math.PI * 2,
+        freq: 0.45 + Math.random() * 1.0,
+        fill: ''
+      });
+    }
+    SNOW.parts = parts;
+    syncSnowPalette();
+  }
+
+  function resizeSnow() {
+    const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+    const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    SNOW.w = w;
+    SNOW.h = h;
+    SNOW.dpr = dpr;
+    const layers = [[SNOW.back, SNOW.ctxBack], [SNOW.front, SNOW.ctxFront]];
+    for (let i = 0; i < layers.length; i++) {
+      const canvas = layers[i][0];
+      const ctx = layers[i][1];
+      if (!canvas || !ctx) continue;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    createSnowParticles();
+  }
+
+  function snowLoop(now) {
+    if (!SNOW.on) {
+      SNOW.raf = 0;
+      return;
+    }
+    if (!SNOW.last) SNOW.last = now;
+    const frameMs = isLite() ? 34 : 15;
+    const elapsed = now - SNOW.last;
+    if (elapsed < frameMs) {
+      SNOW.raf = window.requestAnimationFrame(snowLoop);
+      return;
+    }
+    SNOW.last = now;
+    const dt = Math.min(elapsed / 1000, 0.06);
+    const w = SNOW.w;
+    const h = SNOW.h;
+    const lite = isLite();
+    const ctxBack = SNOW.ctxBack;
+    const ctxFront = SNOW.ctxFront;
+    if (!ctxBack || !ctxFront) {
+      SNOW.raf = 0;
+      return;
+    }
+    ctxBack.clearRect(0, 0, w, h);
+    ctxFront.clearRect(0, 0, w, h);
+    for (let i = 0; i < SNOW.parts.length; i++) {
+      if (lite && (i & 1)) continue;
+      const p = SNOW.parts[i];
+      p.y += p.speed * dt;
+      p.phase += p.freq * dt;
+      p.x += Math.sin(p.phase) * p.sway * dt;
+      if (p.y - p.r * 2 > h) {
+        p.y = -p.r * 2 - Math.random() * h * 0.08;
+        p.x = Math.random() * w;
+      }
+      if (p.x < -p.r * 3) p.x += w + p.r * 6;
+      else if (p.x > w + p.r * 3) p.x -= w + p.r * 6;
+      const ctx = p.front ? ctxFront : ctxBack;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.fill;
+      ctx.fill();
+    }
+    SNOW.raf = window.requestAnimationFrame(snowLoop);
+  }
+
+  function setSnowEnabled(wanted) {
+    const on = !!wanted && !snowBlocked();
+    if (!SNOW.back || !SNOW.front) return;
+    if (on === SNOW.on) return;
+    SNOW.on = on;
+    SNOW.back.classList.toggle('is-on', on);
+    SNOW.front.classList.toggle('is-on', on);
+    if (on) {
+      resizeSnow();
+      SNOW.last = 0;
+      if (!SNOW.raf) SNOW.raf = window.requestAnimationFrame(snowLoop);
+    } else if (SNOW.raf) {
+      window.cancelAnimationFrame(SNOW.raf);
+      SNOW.raf = 0;
+    }
+  }
+
+  function setupSnow() {
+    SNOW.back = $('snowBack');
+    SNOW.front = $('snowFront');
+    if (!SNOW.back || !SNOW.front) return;
+    SNOW.ctxBack = SNOW.back.getContext('2d');
+    SNOW.ctxFront = SNOW.front.getContext('2d');
+    if (!SNOW.ctxBack || !SNOW.ctxFront) return;
+    syncSnowPalette();
+    window.addEventListener('resize', () => {
+      if (SNOW.on) resizeSnow();
+    }, { passive: true });
+    try {
+      const mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mq && mq.addEventListener) {
+        mq.addEventListener('change', () => {
+          const meta = state.data && state.data.meta ? state.data.meta : {};
+          setSnowEnabled(!!(meta.effects && meta.effects.snow));
+        });
+      }
     } catch (e) { /* noop */ }
   }
 
@@ -457,6 +619,7 @@
     if (upd) parts.push('обновлено ' + upd);
     if (meta.channel) parts.push('t.me/' + meta.channel);
     $('foot').textContent = parts.join(' · ');
+    setSnowEnabled(!!(meta.effects && meta.effects.snow));
   }
 
   // ---------------------------------------------------------------- lists
@@ -981,6 +1144,7 @@
     tgInit();
     setupTheme();
     setupPerfHud();
+    setupSnow();
     setupTabs();
     setupSheetDrag();
     setupEvents();
