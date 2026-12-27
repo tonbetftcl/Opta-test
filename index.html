@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="assets/logo.jpg">
   <link rel="preload" href="assets/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261227c">
+  <link rel="stylesheet" href="styles.css?v=20261227d">
   <script src="assets/telegram-web-app.js?v=20261227c" defer></script>
 </head>
 <body>
@@ -38,6 +38,7 @@
     <span class="bg-glow bg-glow-1"></span>
     <span class="bg-glow bg-glow-2"></span>
     <span class="bg-grid"></span>
+    <canvas class="snow-layer snow-back" id="snowBack" aria-hidden="true"></canvas>
   </div>
 
   <!-- icon sprite (monochrome, currentColor) -->
@@ -170,6 +171,8 @@
     </main>
   </div>
 
+  <canvas class="snow-layer snow-front" id="snowFront" aria-hidden="true"></canvas>
+
   <div class="sheet-backdrop" id="sheetBackdrop" hidden>
     <div class="sheet" id="sheet" role="dialog" aria-modal="true">
       <div class="sheet-grab" id="sheetGrab">
@@ -184,6 +187,6 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="app.js?v=20261227c" defer></script>
+  <script src="app.js?v=20261227d" defer></script>
 </body>
 </html>
