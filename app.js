@@ -285,8 +285,8 @@
   // ---------------------------------------------------------------- snow
 
   const SNOW_COLORS = {
-    light: '108, 142, 184',
-    dark: '250, 252, 255'
+    light: '72, 108, 152',
+    dark: '246, 250, 255'
   };
 
   const SNOW = {
@@ -298,6 +298,8 @@
     h: 0,
     dpr: 1,
     parts: [],
+    sprites: null,
+    spriteRgb: '',
     on: false,
     raf: 0,
     last: 0,
@@ -309,34 +311,106 @@
   }
 
   function syncSnowPalette() {
-    SNOW.rgb = SNOW_COLORS[currentTheme()] || SNOW_COLORS.light;
-    for (let i = 0; i < SNOW.parts.length; i++) {
-      const p = SNOW.parts[i];
-      p.fill = 'rgba(' + SNOW.rgb + ',' + p.alpha + ')';
+    const next = SNOW_COLORS[currentTheme()] || SNOW_COLORS.light;
+    if (next !== SNOW.rgb) {
+      SNOW.rgb = next;
+      SNOW.sprites = null;
+      SNOW.spriteRgb = '';
     }
   }
 
+  function makeSnowSprite(kind, rgb) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const g = canvas.getContext('2d');
+    if (!g) return canvas;
+    g.translate(32, 32);
+    if (kind === 1) {
+      // Шестилучевая снежинка с боковыми отростками.
+      g.strokeStyle = 'rgba(' + rgb + ',1)';
+      g.fillStyle = 'rgba(' + rgb + ',1)';
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      for (let k = 0; k < 6; k++) {
+        g.rotate(Math.PI / 3);
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.moveTo(0, -4);
+        g.lineTo(0, -27);
+        g.stroke();
+        g.lineWidth = 2.0;
+        g.beginPath();
+        g.moveTo(0, -16);
+        g.lineTo(6.6, -22.2);
+        g.moveTo(0, -16);
+        g.lineTo(-6.6, -22.2);
+        g.moveTo(0, -22.5);
+        g.lineTo(4.2, -26.2);
+        g.moveTo(0, -22.5);
+        g.lineTo(-4.2, -26.2);
+        g.stroke();
+      }
+      g.beginPath();
+      g.arc(0, 0, 2.7, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // Дальняя снежинка — мягкая круглая точка.
+      const grad = g.createRadialGradient(0, 0, 0, 0, 0, 28);
+      grad.addColorStop(0, 'rgba(' + rgb + ',1)');
+      grad.addColorStop(0.45, 'rgba(' + rgb + ',0.82)');
+      grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(0, 0, 28, 0, Math.PI * 2);
+      g.fill();
+    }
+    return canvas;
+  }
+
+  function snowSprites() {
+    if (!SNOW.sprites || SNOW.spriteRgb !== SNOW.rgb) {
+      SNOW.sprites = {
+        dot: makeSnowSprite(0, SNOW.rgb),
+        crystal: makeSnowSprite(1, SNOW.rgb)
+      };
+      SNOW.spriteRgb = SNOW.rgb;
+    }
+    return SNOW.sprites;
+  }
+
   function createSnowParticles() {
-    const total = Math.max(28, Math.min(78, Math.round((SNOW.w * SNOW.h) / 6800)));
+    const total = Math.max(104, Math.min(200, Math.round((SNOW.w * SNOW.h) / 2000)));
     const parts = [];
     for (let i = 0; i < total; i++) {
-      const front = (i % 5 === 0);
-      const r = front ? 1.5 + Math.random() * 1.5 : 0.8 + Math.random() * 1.5;
+      const front = (i % 7 === 0);
+      const crystal = Math.random() < (front ? 0.62 : 0.46);
+      let size, alpha, speed;
+      if (front) {
+        size = crystal ? 5.0 + Math.random() * 4.0 : 1.7 + Math.random() * 2.1;
+        alpha = crystal ? 0.56 + Math.random() * 0.28 : 0.34 + Math.random() * 0.28;
+        speed = 34 + Math.random() * 36;
+      } else {
+        size = crystal ? 2.8 + Math.random() * 2.8 : 0.9 + Math.random() * 1.5;
+        alpha = crystal ? 0.38 + Math.random() * 0.30 : 0.22 + Math.random() * 0.26;
+        speed = 14 + Math.random() * 26;
+      }
       parts.push({
         x: Math.random() * SNOW.w,
         y: Math.random() * SNOW.h,
-        r: r,
+        size: size,
+        kind: crystal ? 1 : 0,
         front: front,
-        alpha: front ? 0.52 + Math.random() * 0.30 : 0.28 + Math.random() * 0.32,
-        speed: front ? 26 + Math.random() * 34 : 12 + Math.random() * 22,
-        sway: (front ? 7 : 4) + Math.random() * 10,
+        alpha: alpha,
+        speed: speed,
+        sway: (front ? 8 : 4) + Math.random() * 12,
         phase: Math.random() * Math.PI * 2,
-        freq: 0.45 + Math.random() * 1.0,
-        fill: ''
+        freq: 0.4 + Math.random() * 0.9,
+        rot: Math.random() * Math.PI * 2,
+        spin: crystal ? (Math.random() * 0.7 - 0.35) : 0
       });
     }
     SNOW.parts = parts;
-    syncSnowPalette();
   }
 
   function resizeSnow() {
@@ -375,12 +449,16 @@
     const w = SNOW.w;
     const h = SNOW.h;
     const lite = isLite();
+    const dpr = SNOW.dpr;
     const ctxBack = SNOW.ctxBack;
     const ctxFront = SNOW.ctxFront;
     if (!ctxBack || !ctxFront) {
       SNOW.raf = 0;
       return;
     }
+    const sprites = snowSprites();
+    ctxBack.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxFront.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctxBack.clearRect(0, 0, w, h);
     ctxFront.clearRect(0, 0, w, h);
     for (let i = 0; i < SNOW.parts.length; i++) {
@@ -389,18 +467,33 @@
       p.y += p.speed * dt;
       p.phase += p.freq * dt;
       p.x += Math.sin(p.phase) * p.sway * dt;
-      if (p.y - p.r * 2 > h) {
-        p.y = -p.r * 2 - Math.random() * h * 0.08;
+      if (p.kind === 1) p.rot += p.spin * dt;
+      if (p.y - p.size * 2 > h) {
+        p.y = -p.size * 2 - Math.random() * h * 0.10;
         p.x = Math.random() * w;
       }
-      if (p.x < -p.r * 3) p.x += w + p.r * 6;
-      else if (p.x > w + p.r * 3) p.x -= w + p.r * 6;
+      if (p.x < -p.size * 2) p.x += w + p.size * 4;
+      else if (p.x > w + p.size * 2) p.x -= w + p.size * 4;
       const ctx = p.front ? ctxFront : ctxBack;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.fill;
-      ctx.fill();
+      const crystal = p.kind === 1 && !lite;
+      let size = p.size;
+      if (lite && p.kind === 1) size = Math.max(1.6, p.size * 0.8);
+      if (crystal) {
+        const cos = Math.cos(p.rot);
+        const sin = Math.sin(p.rot);
+        ctx.setTransform(cos * dpr, sin * dpr, -sin * dpr, cos * dpr, p.x * dpr, p.y * dpr);
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(sprites.crystal, -size, -size, size * 2, size * 2);
+      } else {
+        ctx.setTransform(dpr, 0, 0, dpr, p.x * dpr, p.y * dpr);
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(sprites.dot, -size, -size, size * 2, size * 2);
+      }
     }
+    ctxBack.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxFront.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxBack.globalAlpha = 1;
+    ctxFront.globalAlpha = 1;
     SNOW.raf = window.requestAnimationFrame(snowLoop);
   }
 
