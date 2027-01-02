@@ -969,6 +969,38 @@
 
     content.appendChild(stats);
 
+    if (!p.is_coach && p.position !== 'COACH') {
+      const st = p.stats || {};
+      const statsSection = el('div', 'sheet-section sheet-player-stats');
+      const statsTitle = el('div', 'sheet-section-title');
+      statsTitle.appendChild(ico('stats'));
+      statsTitle.appendChild(el('span', '', 'Статистика'));
+      statsSection.appendChild(statsTitle);
+
+      const grid = el('div', 'sheet-stats-more' + (p.position === 'GK' ? ' four' : ''));
+      const statItems = [
+        { label: 'Голы', value: st.goals || 0, icon: 'zap', pos: 'FW' },
+        { label: 'Ассисты', value: st.assists || 0, icon: 'mid', pos: 'MF' },
+        { label: 'Отборы', value: st.tackles || 0, icon: 'shield', pos: 'DF' }
+      ];
+      if (p.position === 'GK') {
+        statItems.push({ label: 'Сейвы', value: st.saves || 0, icon: 'glove', pos: 'GK' });
+      }
+      statItems.forEach((it) => {
+        const tile = el('div', 'pstat');
+        const top = el('div', 'pstat-top');
+        const iconWrap = el('span', 'pstat-ico pos-' + it.pos);
+        iconWrap.appendChild(ico(it.icon));
+        top.appendChild(iconWrap);
+        tile.appendChild(top);
+        tile.appendChild(el('div', 'pstat-value', it.value));
+        tile.appendChild(el('div', 'pstat-label', it.label));
+        grid.appendChild(tile);
+      });
+      statsSection.appendChild(grid);
+      content.appendChild(statsSection);
+    }
+
     const history = (state.data.history && state.data.history[String(p.id)]) || [];
     const section = el('div', 'sheet-section');
     const secTitle = el('div', 'sheet-section-title');
