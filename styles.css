@@ -1169,6 +1169,70 @@ html.lite .snow-layer { transition: none; }
 .stat-value.small { font-size: 15px; margin-top: 7px; font-weight: 700; }
 .stat .delta { margin-top: 6px; }
 
+.sheet-player-stats { margin-top: 18px; }
+.sheet-stats-more {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sheet-stats-more.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pstat {
+  position: relative;
+  overflow: hidden;
+  padding: 11px 11px 10px;
+  border-radius: 18px;
+  background: var(--stat-bg);
+  border: 1px solid var(--stat-border);
+}
+.pstat::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  top: -30px;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent-glow), transparent 74%);
+  opacity: .55;
+  pointer-events: none;
+}
+.pstat-top { display: flex; align-items: center; justify-content: space-between; }
+.pstat-ico {
+  width: 27px;
+  height: 27px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--chip-bg);
+}
+.pstat-ico.pos-GK { color: var(--pos-gk); background: var(--pos-gk-bg); }
+.pstat-ico.pos-DF { color: var(--pos-df); background: var(--pos-df-bg); }
+.pstat-ico.pos-MF { color: var(--pos-mf); background: var(--pos-mf-bg); }
+.pstat-ico.pos-FW { color: var(--pos-fw); background: var(--pos-fw-bg); }
+.pstat-ico .ico { width: 13px; height: 13px; stroke-width: 2.1; }
+.pstat-value {
+  margin-top: 9px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pstat-label {
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sheet-section { margin-top: 20px; }
 .sheet-section-title {
   display: flex;
